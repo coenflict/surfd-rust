@@ -647,7 +647,12 @@ pub fn keyboard(
                     changed |= value.pop().is_some();
                 }
                 KeyCode::KeyA
-                    if keys.any_pressed([KeyCode::ControlLeft, KeyCode::ControlRight]) =>
+                    if keys.any_pressed([
+                        KeyCode::ControlLeft,
+                        KeyCode::ControlRight,
+                        KeyCode::SuperLeft,
+                        KeyCode::SuperRight,
+                    ]) =>
                 {
                     changed |= !value.is_empty();
                     value.clear();

@@ -48,6 +48,9 @@ ctrlc = { version = "3.5.2", features = ["termination"] }
 [target.'cfg(target_os = "linux")'.dependencies]
 nix = { version = "0.31.3", default-features = false, features = ["poll"] }
 
+[target.'cfg(target_os = "macos")'.dependencies]
+security-framework = "3"
+
 [target.'cfg(all(target_os = "windows", target_arch = "x86_64", target_env = "msvc"))'.dependencies]
 bevy = { version = "0.20.1", optional = true, default-features = false, features = ["statically-linked-dxc"] }
 

@@ -10,6 +10,18 @@ The game uses textures packed in the BSP first, then searches installed Source g
 
 Download `Surfd-Rust-Windows-x64.exe` from [Releases](https://github.com/davad00/surfd-rust/releases) and open it on a Windows x64 PC. The default renderer is DirectX 12. Set `WGPU_BACKEND=vulkan` to use Vulkan. Downline and Surf School are available offline. Catalog maps download on first use. The game stores settings, local progress and its cache in `%LOCALAPPDATA%\Surfd Rust\maps`.
 
+## macOS
+
+The client runs natively on Apple silicon and Intel Macs (macOS 11 or later) using Metal. Install Rust with [rustup](https://rustup.rs), then build an app bundle:
+
+```sh
+tools/macos-bundle.sh            # this Mac's architecture
+tools/macos-bundle.sh --universal # arm64 + x86_64
+open "target/macos/Surfd Rust.app"
+```
+
+The bundle is ad-hoc signed. If you copy it to another Mac, right-click it and choose **Open** the first time. Settings, local progress and the map cache live in `~/Library/Application Support/Surfd Rust/maps`. Your records sign-in is remembered in the login Keychain. Install FFmpeg with `brew install ffmpeg` for menu video; the app also finds it in `/opt/homebrew/bin` and `/usr/local/bin` when opened from Finder. Steam content in `~/Library/Application Support/Steam` is used for Source map textures. Text fields accept Cmd+A as well as Ctrl+A.
+
 ## Build the client from source
 
 ```powershell

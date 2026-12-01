@@ -1,17 +1,20 @@
 #[cfg(windows)]
 pub(super) use windows::{clear, read, write};
 
-#[cfg(not(windows))]
+#[cfg(target_os = "macos")]
+pub(super) use macos::{clear, read, write};
+
+#[cfg(not(any(windows, target_os = "macos")))]
 pub(super) fn read(_origin: &str) -> std::io::Result<Option<String>> {
     Ok(None)
 }
 
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "macos")))]
 pub(super) fn write(_origin: &str, _token: &str) -> std::io::Result<()> {
     Ok(())
 }
 
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "macos")))]
 pub(super) fn clear(_origin: &str, _token: &str) -> std::io::Result<()> {
     Ok(())
 }
@@ -166,5 +169,61 @@ mod windows {
         assert_eq!(read(&origin).unwrap().as_deref(), Some("synthetic-token"));
         clear(&origin, "synthetic-token").unwrap();
         assert_eq!(read(&origin).unwrap(), None);
+    }
+}
+
+#[cfg(target_os = "macos")]
+mod macos {
+    use std::io;
+
+    use security_framework::passwords::{
+        delete_generic_password, get_generic_password, set_generic_password,
+    };
+    use sha2::{Digest, Sha256};
+
+    const SERVICE: &str = "Surfd Rust records session";
+    const NOT_FOUND: i32 = -25300; // errSecItemNotFound
+    const MAX_BEARER_SIZE: usize = 256;
+
+    fn account(origin: &str) -> String {
+        format!("{:x}", Sha256::digest(origin.as_bytes()))
+    }
+
+    fn valid_token(token: &str) -> bool {
+        !token.is_empty()
+            && token.len() <= MAX_BEARER_SIZE
+            && token.bytes().all(|byte| byte.is_ascii_graphic())
+    }
+
+    fn io_error(error: security_framework::base::Error) -> io::Error {
+        io::Error::other(error)
+    }
+
+    pub(in crate::online) fn read(origin: &str) -> io::Result<Option<String>> {
+        match get_generic_password(SERVICE, &account(origin)) {
+            Ok(bytes) => Ok(String::from_utf8(bytes).ok().filter(|token| valid_token(token))),
+            Err(error) if error.code() == NOT_FOUND => Ok(None),
+            Err(error) => Err(io_error(error)),
+        }
+    }
+
+    pub(in crate::online) fn write(origin: &str, token: &str) -> io::Result<()> {
+        if !valid_token(token) {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "Invalid session token",
+            ));
+        }
+        set_generic_password(SERVICE, &account(origin), token.as_bytes()).map_err(io_error)
+    }
+
+    pub(in crate::online) fn clear(origin: &str, token: &str) -> io::Result<()> {
+        if read(origin)?.as_deref() != Some(token) {
+            return Ok(());
+        }
+        match delete_generic_password(SERVICE, &account(origin)) {
+            Err(error) if error.code() != NOT_FOUND => Err(io_error(error)),
+            _ => Ok(()),
+        }
     }
 }

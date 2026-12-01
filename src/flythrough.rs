@@ -436,9 +436,19 @@ fn ffmpeg_program() -> Option<PathBuf> {
     } else {
         "ffmpeg"
     };
-    std::env::split_paths(&std::env::var_os("PATH")?)
+    let path = std::env::var_os("PATH").unwrap_or_default();
+    let found = std::env::split_paths(&path)
         .map(|path| path.join(filename))
-        .find(|path| path.is_file())
+        .find(|path| path.is_file());
+    // Apps opened from Finder inherit a minimal PATH without Homebrew or MacPorts.
+    #[cfg(target_os = "macos")]
+    let found = found.or_else(|| {
+        ["/opt/homebrew/bin", "/usr/local/bin", "/opt/local/bin"]
+            .into_iter()
+            .map(|directory| PathBuf::from(directory).join(filename))
+            .find(|path| path.is_file())
+    });
+    found
 }
 
 fn load_clip(directory: &Path, route: &str, cancelled: &AtomicBool) -> Option<PathBuf> {
